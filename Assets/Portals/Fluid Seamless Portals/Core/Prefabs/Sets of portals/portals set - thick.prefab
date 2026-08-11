@@ -329,7 +329,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 6230065971521568303}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6af07b7902a8d3746a6761900630ab7d, type: 3}
+  m_Script: {fileID: 11500000, guid: e5b907c847fba3741bdcb3b1c3396bab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   portalIsEnabled: 1
@@ -475,7 +475,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 6230065971974632602}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6af07b7902a8d3746a6761900630ab7d, type: 3}
+  m_Script: {fileID: 11500000, guid: e5b907c847fba3741bdcb3b1c3396bab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   portalIsEnabled: 1
