@@ -1,0 +1,134 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class SpikeGun : MonoBehaviour
+{
+    [Header("Projectile")]
+    public GameObject spikePrefab;
+    public Transform firePoint;
+
+    [Header("Projectile Speed")]
+    [Tooltip("Speed the spike has immediately when fired.")]
+    public float initialSpeed = 20f;
+
+    [Tooltip("How much speed the spike gains every second.")]
+    public float acceleration = 40f;
+
+    [Tooltip("Maximum speed the spike can reach. Set to 0 for unlimited.")]
+    public float maxSpeed = 100f;
+
+    [Header("Projectile Impact")]
+    [Tooltip("How far the spike tip penetrates into geometry.")]
+    public float stickDepth = 0.15f;
+
+    [Header("Weapon")]
+    [Tooltip("Minimum time between shots.")]
+    public float fireInterval = 0.05f;
+
+    private float fireCooldown = 0f;
+
+    void Update()
+    {
+        if (fireCooldown > 0f)
+        {
+            fireCooldown -= Time.deltaTime;
+        }
+
+        // One shot per click.
+        if (Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame &&
+            fireCooldown <= 0f)
+        {
+            Fire();
+            fireCooldown = fireInterval;
+        }
+    }
+
+    void Fire()
+    {
+        if (spikePrefab == null)
+        {
+            Debug.LogError("Spike Prefab is not assigned!");
+            return;
+        }
+
+        if (firePoint == null)
+        {
+            Debug.LogError("Fire Point is not assigned!");
+            return;
+        }
+
+        GameObject spike = Instantiate(
+            spikePrefab,
+            firePoint.position,
+            firePoint.rotation
+        );
+
+        SpikeProjectile projectile =
+            spike.GetComponent<SpikeProjectile>();
+
+        if (projectile == null)
+        {
+            Debug.LogError(
+                "Spike Prefab needs a SpikeProjectile component!"
+            );
+
+            Destroy(spike);
+            return;
+        }
+
+        // -------------------------------------------------
+        // FIND ALL COLLIDERS BELONGING TO THE SHOOTER
+        // -------------------------------------------------
+
+        Collider[] ownerColliders =
+            GetComponentsInParent<Collider>();
+
+        Collider[] spikeColliders =
+            spike.GetComponentsInChildren<Collider>();
+
+        // -------------------------------------------------
+        // NORMAL PHYSICS:
+        // projectile cannot physically hit its owner
+        // -------------------------------------------------
+
+        foreach (Collider ownerCollider in ownerColliders)
+        {
+            if (ownerCollider == null)
+                continue;
+
+            foreach (Collider spikeCollider in spikeColliders)
+            {
+                if (spikeCollider == null)
+                    continue;
+
+                Physics.IgnoreCollision(
+                    ownerCollider,
+                    spikeCollider,
+                    true
+                );
+            }
+        }
+
+        // -------------------------------------------------
+        // OUR CUSTOM SPHERECAST:
+        // also needs to know which colliders are the owner
+        // -------------------------------------------------
+
+        projectile.SetOwnerColliders(
+            ownerColliders
+        );
+
+        // -------------------------------------------------
+        // LAUNCH
+        // -------------------------------------------------
+
+        projectile.Launch(
+            firePoint.forward,
+            initialSpeed,
+            acceleration,
+            maxSpeed,
+            stickDepth
+        );
+    }
+}

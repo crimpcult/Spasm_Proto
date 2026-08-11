@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: b10a2751ca63d4c4ba1b6755a5cf8042
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 266857
+  packageName: Fluid Seamless Portals - Full
+  packageVersion: 2.0
+  assetPath: Assets/Damian Gonzalez/Fluid Seamless Portals/Core/Scripts/PortalLever.cs
+  uploadId: 641329

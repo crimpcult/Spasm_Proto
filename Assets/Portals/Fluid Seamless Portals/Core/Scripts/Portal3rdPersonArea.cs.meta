@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 36c81da4f97ebe741ad41219f86521ff
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 266857
+  packageName: Fluid Seamless Portals - Full
+  packageVersion: 2.0
+  assetPath: Assets/Damian Gonzalez/Fluid Seamless Portals/Core/Scripts/Portal3rdPersonArea.cs
+  uploadId: 641329

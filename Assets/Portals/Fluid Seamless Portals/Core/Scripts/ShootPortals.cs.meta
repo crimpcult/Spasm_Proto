@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 93b4f6125662e2142976493636c948e6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 266857
+  packageName: Fluid Seamless Portals - Full
+  packageVersion: 2.0
+  assetPath: Assets/Damian Gonzalez/Fluid Seamless Portals/Core/Scripts/ShootPortals.cs
+  uploadId: 641329

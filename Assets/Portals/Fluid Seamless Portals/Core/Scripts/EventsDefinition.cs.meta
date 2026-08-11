@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: edb0c5f00fc23a04eab43490e560302a
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 266857
+  packageName: Fluid Seamless Portals - Full
+  packageVersion: 2.0
+  assetPath: Assets/Damian Gonzalez/Fluid Seamless Portals/Core/Scripts/EventsDefinition.cs
+  uploadId: 641329
