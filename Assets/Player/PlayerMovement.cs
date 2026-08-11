@@ -11,19 +11,23 @@ public class PlayerMovement : MonoBehaviour
     [Header("Air Movement")]
     public float airAcceleration = 28f;
     public float maxAirWishSpeed = 12f;
-    public float airControl = 8f;
     public float airFriction = 0.4f;
     public float airBrake = 8f;
 
     [Header("Jump")]
-    public float jumpSpeed = 10f;
+    public float jumpSpeed = 13f;
     public bool autoBunnyHop = false;
+    public float jumpCutMultiplier = 0.5f;
 
     [Header("Gravity")]
-    public float gravity = 25f;
+    public float gravity = 40f;
+    public float fallGravityMultiplier = 1.6f;
 
     [Header("Ground Detection")]
     public LayerMask groundMask = ~0;
+
+    [Header("Debug")]
+    public bool debugIsGrounded;
 
     private Rigidbody rb;
     private CapsuleCollider capsule;
@@ -31,6 +35,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector2 moveInput;
     private bool jumpHeld;
     private bool jumpPressed;
+    private bool jumpReleased;
 
     private void Awake()
     {
@@ -66,6 +71,7 @@ public class PlayerMovement : MonoBehaviour
         Vector3 velocity = rb.linearVelocity;
 
         bool grounded = IsGrounded();
+        debugIsGrounded = grounded;
 
         Vector3 wishDirection =
             transform.forward * moveInput.y +
@@ -112,13 +118,24 @@ public class PlayerMovement : MonoBehaviour
                 wishDirection
             );
 
+            float appliedGravity =
+                velocity.y > 0f
+                ? gravity
+                : gravity * fallGravityMultiplier;
+
             velocity.y -=
-                gravity * Time.fixedDeltaTime;
+                appliedGravity * Time.fixedDeltaTime;
+        }
+
+        if (jumpReleased && velocity.y > 0f)
+        {
+            velocity.y *= jumpCutMultiplier;
         }
 
         rb.linearVelocity = velocity;
 
         jumpPressed = false;
+        jumpReleased = false;
     }
 
     private void ReadInput()
@@ -162,6 +179,11 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             jumpPressed = true;
+        }
+
+        if (Keyboard.current.spaceKey.wasReleasedThisFrame)
+        {
+            jumpReleased = true;
         }
     }
 
@@ -265,41 +287,6 @@ public class PlayerMovement : MonoBehaviour
             maxAirWishSpeed,
             airAcceleration
         );
-
-        horizontalVelocity =
-            new Vector3(
-                velocity.x,
-                0f,
-                velocity.z
-            );
-
-        horizontalSpeed =
-            horizontalVelocity.magnitude;
-
-        if (horizontalSpeed < 0.01f)
-        {
-            return;
-        }
-
-        // AIR STEERING
-        Vector3 newCurrentDirection =
-            horizontalVelocity.normalized;
-
-        Vector3 controlledDirection =
-            Vector3.Slerp(
-                newCurrentDirection,
-                wishDir,
-                airControl *
-                Time.fixedDeltaTime
-            ).normalized;
-
-        velocity.x =
-            controlledDirection.x *
-            horizontalSpeed;
-
-        velocity.z =
-            controlledDirection.z *
-            horizontalSpeed;
     }
 
     private void Accelerate(
@@ -419,16 +406,57 @@ public class PlayerMovement : MonoBehaviour
         if (capsule == null)
             return false;
 
-        float rayLength =
-            capsule.bounds.extents.y +
-            0.1f;
+        float sphereRadius =
+            capsule.radius * 0.9f;
 
-        return Physics.Raycast(
-            capsule.bounds.center,
+        Vector3 origin =
+            capsule.bounds.center;
+
+        float castDistance =
+            capsule.bounds.extents.y -
+            sphereRadius +
+            0.15f;
+
+        return Physics.SphereCast(
+            origin,
+            sphereRadius,
             Vector3.down,
-            rayLength,
+            out _,
+            castDistance,
             groundMask,
             QueryTriggerInteraction.Ignore
+        );
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (capsule == null)
+            return;
+
+        float sphereRadius =
+            capsule.radius * 0.9f;
+
+        Vector3 origin =
+            capsule.bounds.center;
+
+        float castDistance =
+            capsule.bounds.extents.y -
+            sphereRadius +
+            0.15f;
+
+        Gizmos.color =
+            debugIsGrounded
+            ? Color.green
+            : Color.red;
+
+        Gizmos.DrawWireSphere(
+            origin,
+            sphereRadius
+        );
+
+        Gizmos.DrawWireSphere(
+            origin + Vector3.down * castDistance,
+            sphereRadius
         );
     }
 }
