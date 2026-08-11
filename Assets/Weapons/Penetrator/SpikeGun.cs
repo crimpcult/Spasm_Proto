@@ -22,8 +22,12 @@ public class SpikeGun : MonoBehaviour
     public float stickDepth = 0.15f;
 
     [Header("Weapon")]
-    [Tooltip("Minimum time between shots.")]
-    public float fireInterval = 0.05f;
+    [Tooltip("Minimum time between shots. Doubles as the reload duration.")]
+    public float fireInterval = 2f;
+
+    // Passes the reload duration so listeners (e.g. the crosshair)
+    // can time their reaction to match, without holding a reference to us.
+    public static event System.Action<float> OnFired;
 
     private float fireCooldown = 0f;
 
@@ -130,5 +134,7 @@ public class SpikeGun : MonoBehaviour
             maxSpeed,
             stickDepth
         );
+
+        OnFired?.Invoke(fireInterval);
     }
 }

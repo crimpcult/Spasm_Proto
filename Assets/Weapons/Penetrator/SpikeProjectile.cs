@@ -17,6 +17,14 @@ public class SpikeProjectile : MonoBehaviour
     )]
     public float tipHitRadius = 0.03f;
 
+    [Header("Flight Curve")]
+
+    [Tooltip(
+        "Downward pull applied during flight, giving the spike " +
+        "a flung, rubber-band-launched arc instead of a straight line."
+    )]
+    public float gravity = 6f;
+
     [Header("Hit Detection")]
 
     [Tooltip(
@@ -191,6 +199,13 @@ public class SpikeProjectile : MonoBehaviour
             return;
         }
 
+        // Bends the flight path downward over time, like a
+        // rubber-band-flung stake, before thrust straightens it out.
+        rb.linearVelocity +=
+            Vector3.down *
+            gravity *
+            Time.fixedDeltaTime;
+
         travelDirection =
             rb.linearVelocity.normalized;
 
@@ -207,6 +222,15 @@ public class SpikeProjectile : MonoBehaviour
                 travelDirection *
                 maxSpeed;
         }
+
+        // Keep the spike's nose pointed along its curving path.
+        transform.rotation =
+            Quaternion.LookRotation(
+                travelDirection
+            );
+
+        rb.rotation =
+            transform.rotation;
     }
 
 
