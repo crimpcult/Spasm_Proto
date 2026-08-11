@@ -350,7 +350,7 @@ PrefabInstance:
     - target: {fileID: 3921048906128732546, guid: dd75de9fd3d52f646b9edbe09b297afc,
         type: 3}
       propertyPath: advanced.elasticPlaneOffset
-      value: 0.02
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 3921048906128732546, guid: dd75de9fd3d52f646b9edbe09b297afc,
         type: 3}
@@ -636,7 +636,7 @@ PrefabInstance:
     - target: {fileID: 3921048906128732546, guid: dd75de9fd3d52f646b9edbe09b297afc,
         type: 3}
       propertyPath: advanced.elasticPlaneOffset
-      value: 0.02
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 3921048906128732546, guid: dd75de9fd3d52f646b9edbe09b297afc,
         type: 3}

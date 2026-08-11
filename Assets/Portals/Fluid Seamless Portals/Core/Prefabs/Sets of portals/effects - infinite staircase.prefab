@@ -224,7 +224,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8620599315953395260, guid: 7fafdbbe148a7f04681b164b4407649f, type: 3}
       propertyPath: advanced.elasticPlaneOffset
-      value: 0.02
+      value: 0.05
       objectReference: {fileID: 0}
     - target: {fileID: 8620599315953395260, guid: 7fafdbbe148a7f04681b164b4407649f, type: 3}
       propertyPath: advanced.elasticPlaneMinTreshold

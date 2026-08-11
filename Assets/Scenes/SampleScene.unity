@@ -29254,7 +29254,7 @@ Mesh:
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 
   m_BakedTriangleCollisionMesh: 
-  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[0]': 1.0000001
   'm_MeshMetrics[1]': 1
   m_MeshOptimizationFlags: 1
   m_StreamData:
@@ -30262,6 +30262,11 @@ Mesh:
       - serializedVersion: 1
         m_IndexStart: 0
         m_IndexCount: 0
+--- !u!4 &399685389 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 2717801407683865306, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+  m_PrefabInstance: {fileID: 752942415}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &403253333
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -30380,7 +30385,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5810474133919780204, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
       propertyPath: m_Name
-      value: portals set - dynamic circular (1)
+      value: portals set - Green to Red
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -31888,7 +31893,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5810474133919780204, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
       propertyPath: m_Name
-      value: portals set - dynamic circular
+      value: portals set - Blue to Red
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -32060,9 +32065,25 @@ PrefabInstance:
       propertyPath: clones.useClones
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: nestedPortals.nestedPortalsA.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: nestedPortals.nestedPortalsB.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: 'nestedPortals.nestedPortalsA.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2046989251}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: 'nestedPortals.nestedPortalsB.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2046989251}
     - target: {fileID: 5810474133919780204, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
       propertyPath: m_Name
-      value: portals set - dynamic circular
+      value: portals set - Pipe Out to In
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -32718,7 +32739,7 @@ MeshRenderer:
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
+  m_SelectedEditorRenderState: 2
   m_MinimumChartSize: 4
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
@@ -37916,9 +37937,25 @@ PrefabInstance:
       propertyPath: clones.useClones
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: nestedPortals.nestedPortalsA.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: nestedPortals.nestedPortalsB.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: 'nestedPortals.nestedPortalsA.Array.data[0]'
+      value: 
+      objectReference: {fileID: 399685389}
+    - target: {fileID: 5810474133919780195, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+      propertyPath: 'nestedPortals.nestedPortalsB.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2046989251}
     - target: {fileID: 5810474133919780204, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
       propertyPath: m_Name
-      value: portals set - dynamic circular
+      value: portals set - Pipe In ti Out
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -41223,7 +41260,7 @@ MeshRenderer:
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
+  m_SelectedEditorRenderState: 2
   m_MinimumChartSize: 4
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
@@ -41276,6 +41313,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1483949473}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &2046989251 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 568431426473228479, guid: 7461603824803b240a9ba78ae7a17302, type: 3}
+  m_PrefabInstance: {fileID: 1713431298}
+  m_PrefabAsset: {fileID: 0}
 --- !u!43 &2048668877
 Mesh:
   m_ObjectHideFlags: 0
@@ -41804,7 +41846,7 @@ Transform:
   m_GameObject: {fileID: 2083594914}
   serializedVersion: 2
   m_LocalRotation: {x: -0.0000002261315, y: 4.9531593e-14, z: -0.00000021903888, w: 1}
-  m_LocalPosition: {x: 179.28313, y: 118.758286, z: 184.0527}
+  m_LocalPosition: {x: 211.28313, y: 118.758255, z: 176.5527}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

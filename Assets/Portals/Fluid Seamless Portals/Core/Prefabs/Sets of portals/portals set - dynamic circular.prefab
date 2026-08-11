@@ -457,7 +457,7 @@ MonoBehaviour:
     mantainPlayerOffset: 0
   advanced:
     renderOrder: 0
-    elasticPlaneOffset: 0.02
+    elasticPlaneOffset: 0.05
     useElasticPlane: 1
     elasticPlaneMinTreshold: -0.1
     elasticPlaneTeleportWindowFrom: 0.1
@@ -518,7 +518,7 @@ MonoBehaviour:
     renderCamerasOnFirstFrame: 1
   recursiveRendering:
     useRecursiveRendering: 1
-    maximumRenderPasses: 5
+    maximumRenderPasses: 2
   onOffSwitch:
     isOn: 0
     initialState: 1
