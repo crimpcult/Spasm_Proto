@@ -1,5 +1,8 @@
 SPASM_PROTO - PROJECT NOTES FOR CLAUDE CODE
-Last updated: 2026-08-12 (end of "Damage-System" branch build session)
+Last updated: 2026-08-12, late session (end of "Damage-System" branch
+build session + player-visual-model research, no new code written after
+the HUD/weapon-switching work - see "NEXT SESSION" section below for the
+open thread)
 Purpose: fast re-orientation at the start of a future session, without
 re-deriving everything from scratch. Treat this as a snapshot, not gospel -
 verify against actual files if something seems off, since the user may have
@@ -202,13 +205,57 @@ KNOWN GAPS / DELIBERATELY NOT BUILT
 ================================================================
 NEXT SESSION - LIKELY STARTING POINT
 ================================================================
-Per the last exchange with the user, the plan was: build a real test
-arena (multi-level, jump pads, 2-3 dummy patrol routes, weapon/ammo/health
-spawns, 3-4 portals) to playtest everything built today. After that,
-roadmap says Phase 8 (hitscan weapon, rocket launcher - i.e. more weapons
-following the same IPickupableWeapon pattern established this session).
+ACTIVE THREAD (this is what to pick up first): giving the player a
+visible body model, using the existing dummy character.
+
+- Player is currently a fully invisible capsule + camera - Assets/Player/
+  has no mesh/model, only scripts.
+- Plan (agreed in principle, not yet implemented): use the base Kevin
+  Iglesias "Human Character Dummy" model (Assets/Kevin Iglesias/Human
+  Character Dummy/Prefabs/HumanDummy_F or _M, or the source FBX directly -
+  NOT the Assets/Dummy/ variant, since that one has DummyHealth/
+  DummyRagdoll baked in which the player shouldn't have) as the player's
+  visible body. It's a clean Humanoid-rigged mesh with nothing gameplay-
+  specific attached, confirmed low-friction to reuse.
+- Model has ZERO animations of its own. User then imported two new asset
+  packs to solve this: "Human Basic Motions FREE" and "Human Soldier
+  Animations FREE", both installed together under
+  Assets/Kevin Iglesias/Human Animations/ (same publisher as the dummy
+  model). Confirmed these retarget cleanly onto the dummy's Humanoid
+  avatar (same rig convention, verified via .fbx.meta avatarSetup/
+  animationType fields) - no proportion-matching needed.
+  - Clips available (186 total, in Animations/Male/ and Animations/Female/):
+    idle, walk/run/sprint in all directions (+ root-motion [RM] variants),
+    jump/fall/land, turn, plus combat: rifle aim/shoot/reload, assault
+    rifle, bazooka, dual gun, grenade throw, death (x3), damage reactions,
+    talk. Also includes avatar masks for upper/lower body layering.
+  - NO usable gameplay Animator Controller exists in either pack - only
+    demo "clip browser" controllers (HumanBasicMotionsScene.controller
+    etc.) driven by a demo script, not a real locomotion blend tree. A
+    proper Animator Controller (2D blend tree by speed/direction at
+    minimum) needs to be built from scratch and wired to read from
+    PlayerMovement (which currently exposes no speed/direction getter -
+    will need to add one).
+
+STILL UNDECIDED (ask the user first, don't assume):
+  1. First-person (player looks down, sees own moving body/legs - affects
+     how much the head/camera-area geometry matters) vs third-person/
+     spectator view?
+  2. Scope for the first pass - just locomotion (idle/walk/run/sprint), or
+     also wire up combat clips (aim/shoot poses matching Spike Gun /
+     Grenade Launcher) right away? Recommended starting point discussed
+     was locomotion-only first, to prove the retargeting pipeline before
+     layering combat animation on top - user hadn't confirmed this yet
+     when the session ended.
+
+AFTER THAT: the original next-session plan still stands - build a real
+test arena (multi-level, jump pads, 2-3 dummy patrol routes,
+weapon/ammo/health pickup spawns, 3-4 portals) to playtest everything
+built in the prior session. After that, roadmap says Phase 8 (hitscan
+weapon, rocket launcher - more weapons following the IPickupableWeapon
+pattern).
 
 If resuming cold, a good first move is asking the user what they've
 tested/tweaked since last session before assuming the above notes are
 still accurate - Editor-side changes (Inspector values, scene objects,
-pickup assets) won't show up in git diffs of .cs files.
+pickup assets, imported packages) won't show up in git diffs of .cs files.
