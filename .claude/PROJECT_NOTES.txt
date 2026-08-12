@@ -1,0 +1,214 @@
+SPASM_PROTO - PROJECT NOTES FOR CLAUDE CODE
+Last updated: 2026-08-12 (end of "Damage-System" branch build session)
+Purpose: fast re-orientation at the start of a future session, without
+re-deriving everything from scratch. Treat this as a snapshot, not gospel -
+verify against actual files if something seems off, since the user may have
+changed things in the Editor since this was written.
+
+================================================================
+PROJECT BASICS
+================================================================
+- Genre: arena FPS with portals, spike gun, grenades, ragdolls. NOT a
+  portal-puzzle game - portals are a combat/traversal tool, not the focus.
+  (See also: memory file game-genre-priority.md - don't over-invest in
+  portal-specific polish unless explicitly asked.)
+- Unity 6000.5.7f1, URP (Assets/Settings/PC_RPAsset.asset is the active
+  pipeline asset), new Input System only (activeInputHandler: 1) - NOT
+  PlayerInput/action maps, every script polls Keyboard.current/Mouse.current
+  directly with null checks.
+- Design doc: "Arena_FPS_Game_Design_Document_EN_DE_v0.2.pdf" at project
+  root - haven't read it in depth, worth checking if unsure about intent.
+- Movement feel goal (from memory): Quake-speed, powerful, precise, not
+  floaty.
+
+================================================================
+CODING CONVENTIONS (already established before this session, keep matching)
+================================================================
+- No namespaces anywhere in project code (except the imported Fluid
+  Seamless Portals asset, which uses DamianGonzalez.Portals).
+- No [SerializeField] private fields - everything tunable is just public
+  with [Header]/[Tooltip] attributes.
+- Heavy vertical formatting in older scripts (PlayerMovement, SpikeGun,
+  SpikeProjectile) - one arg per line even when short. Newer scripts I
+  wrote this session are more compact - both styles coexist, don't worry
+  about unifying them.
+- "// ===== SECTION =====" banner comments instead of #region.
+- Comments explain WHY, not WHAT - especially non-obvious constraints
+  (portal clone stripping, physics ordering, etc).
+- CRITICAL PATTERN: almost nothing is prefab-authored. UI (Crosshair,
+  MainMenuUI, PauseMenu, HudUI), levels (ArenaMapBuilder), weapons
+  (GrenadeProjectile), pickups, jump pads - all self-build their own
+  components/visuals at runtime in Awake()/Start(), so they can be dropped
+  into a scene as bare empty GameObjects with just one script attached.
+  Keep following this convention for new systems unless there's a strong
+  reason not to (e.g. the dummy's imported ragdoll model, which is a real
+  asset).
+- Direct concrete type references, no premature interfaces - EXCEPT
+  IPickupableWeapon (Assets/Weapons/IPickupableWeapon.cs), which was
+  introduced specifically because Pickup.cs needed to treat SpikeGun and
+  GrenadeLauncher identically. Don't add more abstraction than the
+  concrete need justifies.
+- Unity 6 API name: use PhysicsMaterial / PhysicsMaterialCombine, NOT
+  PhysicMaterial (legacy name) - Unity's API updater in this project
+  version rewrites it automatically, but write it correctly from the
+  start to avoid the churn.
+
+================================================================
+FOLDER MAP (project-specific code only - rest is third-party/template)
+================================================================
+Assets/Core/            GameManager, SpawnPoint, GameConfigSO, LevelResetManager
+Assets/Player/           PlayerMovement, MouseLook, PlayerPortalOrientation, PlayerHealth
+Assets/Weapons/Penetrator/       SpikeGun, SpikeProjectile, Spike.prefab (trigger collider!)
+Assets/Weapons/GrenadeLauncher/  GrenadeLauncher, GrenadeProjectile (no prefab - self-built)
+Assets/Weapons/           IPickupableWeapon.cs, WeaponSwitcher.cs
+Assets/Dummy/             BodyPart, DummyHealth, DummyRagdoll, DummyPatrol
+Assets/Gameplay/          JumpPad.cs
+Assets/Gameplay/Pickups/  PickupDataSO, Pickup
+Assets/UI/                Crosshair, MainMenuUI, PauseMenu, HudUI, RuntimeUIKit
+Assets/Level/             ArenaMapBuilder (graybox generator, not yet used for real arena)
+Assets/Scenes/             MainMenu.unity (empty, code-builds its own UI), SampleScene.unity
+Assets/Resources/          GameConfig.asset (GameConfigSO instance - map/spawn list, edit here not in code)
+Assets/Portals/Fluid Seamless Portals/   third-party asset, namespace DamianGonzalez.Portals
+
+================================================================
+WHAT'S IMPLEMENTED (as of this session)
+================================================================
+1. GameManager - self-bootstraps via [RuntimeInitializeOnLoadMethod], never
+   placed in any scene. DontDestroyOnLoad singleton. Loads GameConfigSO from
+   Resources/GameConfig.asset for the map/spawn list (editable in Inspector,
+   no code changes needed to add maps/spawn points). Auto-spawns
+   MainMenuUI (in menu scene), PauseMenu/LevelResetManager/HudUI (in
+   gameplay scenes) on scene load.
+
+2. Main Menu - MainMenu.unity is a genuinely EMPTY scene (just Unity's
+   default per-scene settings blocks, zero GameObjects) - MainMenuUI
+   builds Start/Settings/Quit + map/spawn cyclers entirely at runtime.
+   Settings has a mouse sensitivity slider wired to PlayerPrefs, which
+   MouseLook.cs reads on Start().
+
+3. Jump Pad - JumpPad.cs, self-builds trigger/visual/audio. Launches both
+   PlayerMovement and GrenadeProjectile (checked via GetComponentInParent).
+   Kinematic rigidbodies are explicitly excluded (guards against the
+   "not supported" warning).
+
+4. Pickup system - PickupDataSO (ScriptableObject, Create > Spasm > Pickup
+   Data) + Pickup.cs. One PickupType enum: Weapon / Ammo / Health. One
+   WeaponType enum: SpikeGun / GrenadeLauncher. Same Pickup script handles
+   all cases based on which data asset is assigned - no subclasses.
+   IMPORTANT: WeaponType defaults to SpikeGun on new assets - always check
+   this field is set correctly when creating/reviewing pickup assets.
+
+5. Grenade Launcher - GrenadeLauncher.cs + GrenadeProjectile.cs (fully
+   self-built at runtime, no prefab). True ballistic arc gravity (unlike
+   the Spike's "flung stake" reaccelerate trick). Bounces off geometry
+   (PhysicsMaterial with bounciness) and detonates after 2 bounces, OR
+   instantly on a direct BodyPart hit. Splash damage via OverlapSphere
+   with linear distance falloff, damages dummies (via BodyPart/DummyHealth)
+   AND the player (via PlayerHealth) - self-damage is intentional.
+   Portal crossing required TWO separate fixes this session:
+     a) The grenade's SOLID collider (needed for bouncing) can physically
+        snag on whatever wall a portal is mounted on - Spike avoids this
+        because Spike.prefab's collider is m_IsTrigger: 1 (never
+        physically collides with anything). Fix: GrenadeProjectile flips
+        its own collider to isTrigger=true while inside a portal's trigger
+        volume (OnTriggerEnter/Exit + portalTriggerCount), restoring solid
+        collision right after crossing.
+     b) Fluid Seamless Portals clones any crossing object for its
+        through-the-portal preview effect (Teleport.CreateCloneOnTheOtherSide
+        -> Instantiate), then strips the clone's Rigidbody/Collider/scripts
+        a moment later - but that cleanup is deferred to end of frame while
+        Awake() on the clone fires immediately. GrenadeProjectile.Awake()
+        now checks `if (GetComponent<Rigidbody>() != null) { enabled = false;
+        return; }` to detect "I am a clone" and do nothing, matching the
+        pattern PlayerMovement.cs already used for the same reason.
+
+6. Dummy Patrol AI - DummyPatrol.cs on the dummy root (sibling of
+   DummyHealth/DummyRagdoll). Moves the root transform directly (no
+   physics), waypoints cached as world-space Vector3[] at Awake() (NOT
+   read live from Transform) specifically so waypoints CAN be nested as
+   children of the dummy for Hierarchy tidiness without a rotation feedback
+   loop (a child's world position rotates with a turning parent if read
+   live). Adds its own trigger CapsuleCollider + kinematic Rigidbody for
+   Fluid portal detection (Unity requires a Rigidbody on at least one side
+   of a trigger pair). Auto-advances the waypoint index on
+   PortalEvents.teleport since crossing mid-transit means the normal
+   "arrived within tolerance" check never gets a chance to fire.
+   STATUS: implemented and portal-crossing code is believed correct, but
+   the user gave up on verifying full portal traversal for dummies works
+   end-to-end ("not a feature of our game, not worth wasting time" - see
+   memory file). Respawn-on-death works and was tested successfully.
+   DummyRagdoll got ResetRagdoll()/DummyHealth got Respawn() added this
+   session (didn't exist before) - bind pose is cached once at ragdoll
+   build time so a dead dummy folds back to its original pose.
+
+7. Pause Menu + Level Reset - PauseMenu.cs (ESC toggle, owns Cursor
+   lock/timeScale=0 while paused; MouseLook.cs has an early-return guard
+   on PauseMenu.IsPaused so the two don't fight over cursor state).
+   LevelResetManager.cs resets player position, all DummyPatrol/DummyHealth,
+   all Pickups (ForceReset), and destroys all live SpikeProjectile/
+   GrenadeProjectile instances. Does NOT reset weapon ownership/ammo -
+   only world state.
+
+8. Weapon switching + Player Health + HUD (added after initial build,
+   based on playtesting feedback):
+   - IPickupableWeapon interface (Owned, CurrentAmmo, Grant, AddAmmo,
+     SetEquipped) implemented by both SpikeGun and GrenadeLauncher.
+   - SpikeGun now has a real ammo pool (startingAmmo, default 30) and
+     starts Owned=true (player always starts with it). GrenadeLauncher
+     starts Owned=false (must be picked up).
+   - Both weapons fire on LEFT CLICK now (grenade launcher moved off
+     right-click) - only the Equipped one actually responds, gated by
+     `if (!Owned || !Equipped) return;` in each Update().
+   - WeaponSwitcher.cs (add to Player, wire both weapon refs manually in
+     Inspector - it's fine if both scripts live on the same GameObject,
+     e.g. a single "Weapon" object): 1/2 keys or scroll wheel, skips
+     unowned weapons when cycling. Does NOT swap viewmodels/meshes -
+     purely functional switching, no visual model change yet (flagged to
+     user as a possible follow-up, not requested).
+   - PlayerHealth.cs (add to Player root) - nothing currently damages the
+     player except their own grenade splash. No enemy attacks exist yet
+     (dummies don't attack). Death just respawns at full health via
+     GameManager - no real death state/animation.
+   - HudUI.cs - bottom-left health, bottom-right weapon name + ammo,
+     auto-spawned by GameManager, polls PlayerHealth/WeaponSwitcher every
+     Update (no event wiring, simplest approach given constant refresh
+     need anyway).
+
+================================================================
+KNOWN GAPS / DELIBERATELY NOT BUILT
+================================================================
+- No weapon viewmodel swapping on switch (mesh stays the same).
+- No enemy attacks - dummies are patrol-only, no player-awareness, no
+  weapons of their own. PlayerHealth exists but is barely exercised.
+- Explosion splash damage does NOT reach through portals (Physics.
+  OverlapSphere has no portal awareness - would need portal-detection +
+  recursive overlap-through-the-portal logic, estimated as a comparable
+  chunk of work to the whole grenade launcher build). User was informed
+  and chose not to prioritize this, given the arena-shooter-not-portal-
+  game framing.
+- No test arena yet - ArenaMapBuilder exists but builds a placeholder
+  graybox CTF-style layout, not the intended jump-pad/portal/patrol test
+  arena described in the original brief. This is explicitly "next
+  session" work.
+- No networking (Phase 11), no wall-walking (Phase 14) - future phases,
+  not started.
+- SampleScene has no SpawnPoint objects placed by default - user was
+  told to add one named "Default" near the player start; GameConfig.asset
+  currently lists spawnPointNames: Default, ShootingRange, ArenaTest for
+  the SampleScene entry (user added the latter two names themselves, may
+  or may not have matching SpawnPoint objects placed in-scene for all of
+  them - worth double-checking if spawn selection misbehaves).
+
+================================================================
+NEXT SESSION - LIKELY STARTING POINT
+================================================================
+Per the last exchange with the user, the plan was: build a real test
+arena (multi-level, jump pads, 2-3 dummy patrol routes, weapon/ammo/health
+spawns, 3-4 portals) to playtest everything built today. After that,
+roadmap says Phase 8 (hitscan weapon, rocket launcher - i.e. more weapons
+following the same IPickupableWeapon pattern established this session).
+
+If resuming cold, a good first move is asking the user what they've
+tested/tweaked since last session before assuming the above notes are
+still accurate - Editor-side changes (Inspector values, scene objects,
+pickup assets) won't show up in git diffs of .cs files.
