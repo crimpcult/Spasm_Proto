@@ -28,11 +28,13 @@ public class Crosshair : MonoBehaviour
     private void OnEnable()
     {
         SpikeGun.OnFired += HandleWeaponFired;
+        GrenadeLauncher.OnFired += HandleWeaponFired;
     }
 
     private void OnDisable()
     {
         SpikeGun.OnFired -= HandleWeaponFired;
+        GrenadeLauncher.OnFired -= HandleWeaponFired;
     }
 
     private void Start()

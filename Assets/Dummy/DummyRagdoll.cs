@@ -50,6 +50,15 @@ public class DummyRagdoll : MonoBehaviour
     private readonly List<Collider> boneColliders =
         new List<Collider>();
 
+    // Bind pose captured once at build time, before physics ever moves a
+    // bone, so a dead ragdoll can be folded back into its rest pose on
+    // respawn instead of staying crumpled where it fell.
+    private readonly Dictionary<string, Vector3> boneRestLocalPosition =
+        new Dictionary<string, Vector3>();
+
+    private readonly Dictionary<string, Quaternion> boneRestLocalRotation =
+        new Dictionary<string, Quaternion>();
+
     private Rigidbody rootRigidbody;
 
     private bool ragdollActive = false;
@@ -118,6 +127,8 @@ public class DummyRagdoll : MonoBehaviour
             part.ragdollBody = rb;
 
             boneRigidbodies[bone.boneName] = rb;
+            boneRestLocalPosition[bone.boneName] = boneTransform.localPosition;
+            boneRestLocalRotation[bone.boneName] = boneTransform.localRotation;
 
             if (string.IsNullOrEmpty(bone.parentBoneName))
             {
@@ -216,6 +227,43 @@ public class DummyRagdoll : MonoBehaviour
     public bool IsRagdollActive()
     {
         return ragdollActive;
+    }
+
+    // Folds the ragdoll back into its bind pose and re-kinematizes every
+    // bone, undoing ActivateRagdoll() so DummyHealth.Respawn() can bring
+    // this dummy back exactly as it started.
+    public void ResetRagdoll()
+    {
+        ragdollActive = false;
+
+        foreach (BoneDefinition bone in bones)
+        {
+            if (!boneRigidbodies.TryGetValue(bone.boneName, out Rigidbody rb))
+            {
+                continue;
+            }
+
+            // A pin from SpikeProjectile ties this bone to whatever it
+            // embedded in - that anchor no longer applies once reset.
+            foreach (FixedJoint pin in rb.GetComponents<FixedJoint>())
+            {
+                Destroy(pin);
+            }
+
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            rb.isKinematic = true;
+
+            if (boneRestLocalPosition.TryGetValue(bone.boneName, out Vector3 restPosition))
+            {
+                rb.transform.localPosition = restPosition;
+            }
+
+            if (boneRestLocalRotation.TryGetValue(bone.boneName, out Quaternion restRotation))
+            {
+                rb.transform.localRotation = restRotation;
+            }
+        }
     }
 
     // Constrains a struck body part to a fixed anchor (the killing

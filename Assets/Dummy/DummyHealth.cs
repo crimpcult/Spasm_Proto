@@ -124,4 +124,14 @@ public class DummyHealth : MonoBehaviour
     {
         ragdoll.PinBodyPart(part, anchor);
     }
+
+    // Brings this dummy back to full health and an intact, kinematic
+    // ragdoll. Does not move the transform - callers that also reposition
+    // the dummy (e.g. a patrol route's start point) should do so themselves.
+    public void Respawn()
+    {
+        ragdoll.ResetRagdoll();
+        currentHealth = maxHealth;
+        dead = false;
+    }
 }

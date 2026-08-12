@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class SpikeGun : MonoBehaviour
+public class SpikeGun : MonoBehaviour, IPickupableWeapon
 {
     [Header("Projectile")]
     public GameObject spikePrefab;
@@ -25,11 +25,47 @@ public class SpikeGun : MonoBehaviour
     [Tooltip("Minimum time between shots. Doubles as the reload duration.")]
     public float fireInterval = 2f;
 
+    [Header("Ammo")]
+    [Tooltip("Ammo the player starts the match with - the Spike Gun is owned from the beginning, unlike the Grenade Launcher.")]
+    public int startingAmmo = 30;
+
     // Passes the reload duration so listeners (e.g. the crosshair)
     // can time their reaction to match, without holding a reference to us.
     public static event System.Action<float> OnFired;
 
+    public bool Owned { get; private set; }
+    public int CurrentAmmo { get; private set; }
+    public bool Equipped { get; private set; }
+
     private float fireCooldown = 0f;
+
+    private void Awake()
+    {
+        Owned = true;
+        CurrentAmmo = startingAmmo;
+    }
+
+    public void SetEquipped(bool equipped)
+    {
+        Equipped = equipped;
+    }
+
+    public void Grant(int ammo)
+    {
+        Owned = true;
+        CurrentAmmo = ammo;
+    }
+
+    public bool AddAmmo(int amount)
+    {
+        if (!Owned)
+        {
+            return false;
+        }
+
+        CurrentAmmo += amount;
+        return true;
+    }
 
     void Update()
     {
@@ -38,10 +74,16 @@ public class SpikeGun : MonoBehaviour
             fireCooldown -= Time.deltaTime;
         }
 
+        if (!Owned || !Equipped)
+        {
+            return;
+        }
+
         // One shot per click.
         if (Mouse.current != null &&
             Mouse.current.leftButton.wasPressedThisFrame &&
-            fireCooldown <= 0f)
+            fireCooldown <= 0f &&
+            CurrentAmmo > 0)
         {
             Fire();
             fireCooldown = fireInterval;
@@ -61,6 +103,8 @@ public class SpikeGun : MonoBehaviour
             Debug.LogError("Fire Point is not assigned!");
             return;
         }
+
+        CurrentAmmo--;
 
         GameObject spike = Instantiate(
             spikePrefab,

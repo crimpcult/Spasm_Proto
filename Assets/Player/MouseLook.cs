@@ -10,11 +10,22 @@ public class MouseLook : MonoBehaviour
 
     void Start()
     {
+        if (PlayerPrefs.HasKey("MouseSensitivity"))
+        {
+            mouseSensitivity = PlayerPrefs.GetFloat("MouseSensitivity");
+        }
+
         LockMouse();
     }
 
     void Update()
     {
+        // PauseMenu owns cursor lock state entirely while paused - without
+        // this, its own Escape handling and this script's would fight over
+        // Cursor.lockState every frame.
+        if (PauseMenu.IsPaused)
+            return;
+
         // Escape releases the mouse
         if (Keyboard.current != null &&
             Keyboard.current.escapeKey.wasPressedThisFrame)
