@@ -29,6 +29,8 @@ public class PlayerMovement : MonoBehaviour
     [Header("Debug")]
     public bool debugIsGrounded;
 
+    public Vector3 Velocity => rb != null ? rb.linearVelocity : Vector3.zero;
+
     private Rigidbody rb;
     private CapsuleCollider capsule;
 

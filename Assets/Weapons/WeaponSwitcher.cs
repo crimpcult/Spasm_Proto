@@ -9,13 +9,14 @@ public class WeaponSwitcher : MonoBehaviour
 {
     public SpikeGun spikeGun;
     public GrenadeLauncher grenadeLauncher;
+    public LaserGun laserGun;
 
     private IPickupableWeapon[] weapons;
     private int currentIndex;
 
     private void Awake()
     {
-        weapons = new IPickupableWeapon[] { spikeGun, grenadeLauncher };
+        weapons = new IPickupableWeapon[] { spikeGun, grenadeLauncher, laserGun };
     }
 
     private void Start()
@@ -35,6 +36,11 @@ public class WeaponSwitcher : MonoBehaviour
             if (Keyboard.current.digit2Key.wasPressedThisFrame)
             {
                 TryEquip(1);
+            }
+
+            if (Keyboard.current.digit3Key.wasPressedThisFrame)
+            {
+                TryEquip(2);
             }
         }
 

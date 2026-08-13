@@ -1,8 +1,9 @@
 SPASM_PROTO - PROJECT NOTES FOR CLAUDE CODE
-Last updated: 2026-08-12, late session (end of "Damage-System" branch
-build session + player-visual-model research, no new code written after
-the HUD/weapon-switching work - see "NEXT SESSION" section below for the
-open thread)
+Last updated: 2026-08-13, "New-Weapon-and-Character-Animation" branch -
+player body/animation/viewmodel system built and iterated on, Laser Gun
+weapon added end-to-end. See "NEXT SESSION" section below for the open
+thread (one known visual bug on the laser + portals, and the user is
+building a real test arena themselves next).
 Purpose: fast re-orientation at the start of a future session, without
 re-deriving everything from scratch. Treat this as a snapshot, not gospel -
 verify against actual files if something seems off, since the user may have
@@ -203,57 +204,138 @@ KNOWN GAPS / DELIBERATELY NOT BUILT
   them - worth double-checking if spawn selection misbehaves).
 
 ================================================================
+SESSION 2 - WHAT GOT BUILT (player body/animation/viewmodel + Laser Gun)
+================================================================
+The "give the player a visible body" thread from session 1 is DONE, but
+landed somewhere different from the original plan after live playtesting
+feedback - see memory file player-viewmodel-convention.md for the full
+story. Short version: a real animated body was built and hidden from the
+player's own camera again in favor of a classic Quake/UT-style viewmodel.
+Concretely:
+
+1. Real body model + Animator Controller (still exists, still animates,
+   just not rendered to the player's own camera):
+   - HumanDummy_M Blue instantiated as a child of Player, feet aligned to
+     the CapsuleCollider's bottom (assumes the model's own root pivot is
+     at ground level - true for this pack).
+   - Assets/Player/PlayerAnimatorController.controller is PROCEDURALLY
+     GENERATED, not hand-authored - built by
+     Assets/Editor/PlayerAnimatorControllerBuilder.cs
+     (Spasm > Player > Build Player Animator Controller). Base layer: 2D
+     Freeform Directional blend tree on MoveX/MoveZ (real local-space
+     velocity units, not normalized) covering idle/walk/run/sprint at
+     radii 0/5/12/20 matching PlayerMovement's actual speed, using the
+     Male non-root-motion clips only (root motion clips are NOT used -
+     PlayerMovement already drives the Rigidbody). Sprint has no backward
+     clips in the pack at all - falls back to Run's backward clips rather
+     than leaving a blend tree gap. Jump/Fall states too. Upper body layer
+     (masked to Human Body Upper Mask, weight driven from script not
+     baked) holds Aim/Shoot (Rifle clips, used for both SpikeGun and
+     LaserGun - WeaponType 1 and 3) and Throw (grenade, WeaponType 2, no
+     dedicated "ready" pose exists in the pack so it just idles on Empty
+     until it fires) states.
+   - IMPORTANT: rebuilding the controller changes its asset GUID (the
+     builder deletes+recreates the asset each run), which breaks the
+     body's existing Animator reference until Setup Player Body is
+     re-run. Always rebuild-then-resetup, in that order.
+   - Assets/Editor/PlayerBodySetup.cs (Spasm > Player > Setup Player
+     Body) does the scene wiring: strips the capsule's MeshRenderer,
+     instantiates the body, assigns the controller, adds PlayerAnimator,
+     and - this is the important part - puts the whole body on a custom
+     "PlayerBody" layer (auto-created in TagManager.asset if missing) and
+     clears that layer from the Main Camera's Culling Mask. Safe to
+     re-run repeatedly (replaces the existing body instance by name
+     rather than duplicating it).
+   - Assets/Player/PlayerAnimator.cs is the runtime driver - same portal-
+     clone guard pattern as PlayerMovement, self-locates everything via
+     GetComponent, feeds the animator every frame.
+
+2. Camera now tracks the body's actual head bone position (MouseLook.cs
+   has a new `headBone` field, wired automatically by PlayerBodySetup,
+   followed in a new LateUpdate() after Animator has applied that frame's
+   pose - deliberately POSITION only, rotation stays pure mouse input so
+   idle/walk animation sway can't shake the player's aim). The old fixed
+   (0, 0.8, 0) local offset was tuned for the placeholder capsule and is
+   no longer what positions the camera once headBone is assigned.
+
+3. Portal + own-body visibility: Fluid Seamless Portals' portal cameras
+   are built via `Camera.CopyFrom(mainCamera)` (PortalSetup.cs ~line
+   577), which also copies the PlayerBody culling-mask exclusion meant
+   only for the player's own view. PlayerAnimator.Update() re-adds that
+   layer bit to every PortalSetup's cameraA/cameraB every frame (cheap,
+   self-correcting, doesn't touch the third-party asset) so the body IS
+   visible through portals even though it's hidden from the player's own
+   camera.
+
+4. Classic FPS viewmodel (the actual visual payoff): PlayerAnimator
+   builds a camera-anchored "Viewmodel" object per equipped weapon - just
+   primitive placeholder shapes (gun body + two capsule "hands"), no real
+   art. Procedural movement bob (sine-based, scales with real speed) and
+   a fire-kick offset (decaying for the click-fire weapons, continuous
+   Perlin jitter while the laser is actively firing). Placeholder colors
+   are public Inspector fields on PlayerAnimator: spikeGunColor,
+   grenadeLauncherColor, laserGunColor.
+
+5. Laser Gun (Assets/Weapons/LaserGun/LaserGun.cs) - third weapon,
+   continuous hitscan beam instead of a discrete projectile:
+   - Hold left click to fire, drains a float "battery" (not int ammo -
+     CurrentAmmo is a computed Mathf.CeilToInt(batteryCharge) purely for
+     the shared IPickupableWeapon interface/HUD display) until released
+     or empty.
+   - Damages BodyPart/DummyHealth same as the other weapons.
+   - Draws a real LineRenderer beam in world space (visible through
+     portals too), anchored to a "Muzzle" child PlayerAnimator adds to
+     each viewmodel gun's barrel tip (NOT the same point as the invisible
+     gameplay firePoint - a visual-vs-hitscan-origin offset is normal and
+     expected for a viewmodel).
+   - Portal-aware: wraps the asset's own DamianGonzalez.Portals.
+     PortalRaycast.Raycast utility (which already knows how to remap a
+     ray through a portal pair recursively) rather than reinventing
+     portal detection. Had to add a retry wrapper around it because
+     PortalRaycast hardcodes QueryTriggerInteraction.Collide internally
+     (needed to detect the portal's own trigger plane at all) - without
+     the wrapper, the beam would incorrectly stop dead at ANY trigger
+     in the scene (Pickup's SphereCollider, JumpPad, a dummy's portal-
+     detection capsule), not just portals.
+   - KNOWN BUG, unresolved at session end: the beam visually looks like
+     it "reflects like a mirror" at the portal instead of passing
+     through in a straight line. One fix attempt already landed (stopped
+     reconstructing segment endpoints via `from + direction * length`,
+     since a portal-remapped direction isn't guaranteed unit-length
+     depending on the portal's parent transform scale, and used
+     `segment.hit.point` directly instead) but the user said it still
+     looks wrong afterward. NEXT STEP: don't assume it's still the same
+     magnitude-distortion theory - re-examine from scratch, possibly by
+     logging/visualizing each PortalRaycast.RayInfo segment's actual
+     from/direction/hit.point values, or checking whether IsGoodSide()/
+     doubleSided handling on this project's specific portal setup is
+     behaving unexpectedly.
+   - Full IPickupableWeapon plumbing done: PickupDataSO.WeaponType has
+     LaserGun, Pickup.cs routes to it, WeaponSwitcher has a 3rd slot (key
+     3), HudUI names it correctly. Two ready-to-use pickup assets exist:
+     Assets/Gameplay/Pickups/LaserGunPickup.asset (grants weapon + 100
+     battery) and LaserGunBatteryPickup.asset (+50 battery refill) - just
+     drop a Pickup GameObject in the level and assign one, no code needed.
+   - Assets/Editor/LaserGunSetup.cs (Spasm > Weapons > Add Laser Gun To
+     Player) wires the component onto the existing shared "Weapon"
+     GameObject (same one SpikeGun/GrenadeLauncher already live on,
+     reusing its firePoint) and into WeaponSwitcher - already run once,
+     shouldn't need re-running unless the scene's Player is rebuilt from
+     scratch.
+
+================================================================
 NEXT SESSION - LIKELY STARTING POINT
 ================================================================
-ACTIVE THREAD (this is what to pick up first): giving the player a
-visible body model, using the existing dummy character.
-
-- Player is currently a fully invisible capsule + camera - Assets/Player/
-  has no mesh/model, only scripts.
-- Plan (agreed in principle, not yet implemented): use the base Kevin
-  Iglesias "Human Character Dummy" model (Assets/Kevin Iglesias/Human
-  Character Dummy/Prefabs/HumanDummy_F or _M, or the source FBX directly -
-  NOT the Assets/Dummy/ variant, since that one has DummyHealth/
-  DummyRagdoll baked in which the player shouldn't have) as the player's
-  visible body. It's a clean Humanoid-rigged mesh with nothing gameplay-
-  specific attached, confirmed low-friction to reuse.
-- Model has ZERO animations of its own. User then imported two new asset
-  packs to solve this: "Human Basic Motions FREE" and "Human Soldier
-  Animations FREE", both installed together under
-  Assets/Kevin Iglesias/Human Animations/ (same publisher as the dummy
-  model). Confirmed these retarget cleanly onto the dummy's Humanoid
-  avatar (same rig convention, verified via .fbx.meta avatarSetup/
-  animationType fields) - no proportion-matching needed.
-  - Clips available (186 total, in Animations/Male/ and Animations/Female/):
-    idle, walk/run/sprint in all directions (+ root-motion [RM] variants),
-    jump/fall/land, turn, plus combat: rifle aim/shoot/reload, assault
-    rifle, bazooka, dual gun, grenade throw, death (x3), damage reactions,
-    talk. Also includes avatar masks for upper/lower body layering.
-  - NO usable gameplay Animator Controller exists in either pack - only
-    demo "clip browser" controllers (HumanBasicMotionsScene.controller
-    etc.) driven by a demo script, not a real locomotion blend tree. A
-    proper Animator Controller (2D blend tree by speed/direction at
-    minimum) needs to be built from scratch and wired to read from
-    PlayerMovement (which currently exposes no speed/direction getter -
-    will need to add one).
-
-STILL UNDECIDED (ask the user first, don't assume):
-  1. First-person (player looks down, sees own moving body/legs - affects
-     how much the head/camera-area geometry matters) vs third-person/
-     spectator view?
-  2. Scope for the first pass - just locomotion (idle/walk/run/sprint), or
-     also wire up combat clips (aim/shoot poses matching Spike Gun /
-     Grenade Launcher) right away? Recommended starting point discussed
-     was locomotion-only first, to prove the retargeting pipeline before
-     layering combat animation on top - user hadn't confirmed this yet
-     when the session ended.
-
-AFTER THAT: the original next-session plan still stands - build a real
-test arena (multi-level, jump pads, 2-3 dummy patrol routes,
-weapon/ammo/health pickup spawns, 3-4 portals) to playtest everything
-built in the prior session. After that, roadmap says Phase 8 (hitscan
-weapon, rocket launcher - more weapons following the IPickupableWeapon
-pattern).
+1. Fix the laser-through-portals "mirror reflection" visual bug (see
+   above) - this was mid-debug when the session paused.
+2. The user said they'll build the real test arena themselves (multi-
+   level, jump pads, dummy patrols, weapon/ammo/health pickups, 3-4
+   portals) rather than have it built for them - don't build one
+   unprompted, but be ready to help debug/extend whatever they've made.
+3. Known rough edges, not urgent: all weapon viewmodels are primitive
+   placeholder shapes, not real art. No real walk-speed tier exists in
+   PlayerMovement (it's binary idle->full-speed by design, Quake-style -
+   user explicitly said this is fine, walking can come "later" if ever).
 
 If resuming cold, a good first move is asking the user what they've
 tested/tweaked since last session before assuming the above notes are

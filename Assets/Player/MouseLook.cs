@@ -6,6 +6,11 @@ public class MouseLook : MonoBehaviour
     public float mouseSensitivity = 0.1f;
     public Transform playerBody;
 
+    [Header("Head Tracking")]
+    [Tooltip("Assigned automatically by PlayerBodySetup - the body model's head bone. Camera POSITION follows it every frame; rotation stays purely mouse-driven (never inherits the bone's animated rotation) so idle/walk sway can't shake the player's aim.")]
+    public Transform headBone;
+    public Vector3 headBoneOffset = new Vector3(0f, 0.1f, 0.05f);
+
     private float xRotation = 0f;
 
     void Start()
@@ -62,6 +67,17 @@ public class MouseLook : MonoBehaviour
             Quaternion.Euler(xRotation, 0f, 0f);
 
         playerBody.Rotate(Vector3.up * mouseX);
+    }
+
+    // Runs after Animator has applied this frame's pose (Unity's default per-frame order
+    // is Update -> Animator -> LateUpdate), so this reads the current frame's head bone
+    // position with no lag.
+    void LateUpdate()
+    {
+        if (headBone != null)
+        {
+            transform.position = headBone.TransformPoint(headBoneOffset);
+        }
     }
 
     void LockMouse()

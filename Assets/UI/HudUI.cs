@@ -64,6 +64,11 @@ public class HudUI : MonoBehaviour
             return "Grenade Launcher";
         }
 
+        if (weapon is LaserGun)
+        {
+            return "Laser Gun";
+        }
+
         return "Weapon";
     }
 

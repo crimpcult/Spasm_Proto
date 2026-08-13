@@ -130,6 +130,9 @@ public class Pickup : MonoBehaviour
             case PickupDataSO.WeaponType.GrenadeLauncher:
                 return player.GetComponentInChildren<GrenadeLauncher>();
 
+            case PickupDataSO.WeaponType.LaserGun:
+                return player.GetComponentInChildren<LaserGun>();
+
             default:
                 return null;
         }

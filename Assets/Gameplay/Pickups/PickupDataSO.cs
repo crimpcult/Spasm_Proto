@@ -17,7 +17,8 @@ public class PickupDataSO : ScriptableObject
     public enum WeaponType
     {
         SpikeGun,
-        GrenadeLauncher
+        GrenadeLauncher,
+        LaserGun
     }
 
     [Header("Identity")]
