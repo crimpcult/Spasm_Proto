@@ -104,3 +104,15 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Large third-party texture packs being trialed - not needed in version control
+/Assets/Game Buffs/
+/Assets/Game Buffs.meta
+/Assets/PBS Materials Variety Pack/
+/Assets/PBS Materials Variety Pack.meta
+/Assets/WorldMaterialsFree/
+/Assets/WorldMaterialsFree.meta
+/Assets/YughuesFreeConcreteMaterials/
+/Assets/YughuesFreeConcreteMaterials.meta
+/Assets/YughuesFreeNormalMaps/
+/Assets/YughuesFreeNormalMaps.meta
